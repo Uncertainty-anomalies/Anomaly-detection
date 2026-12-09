@@ -1,8 +1,9 @@
 # Модель 3 · Неизвестные предметы в складском контейнере
 
-Разведочный анализ данных для чекпойнта №2, Research-трек. Автор: Максимилиан Казаков.
+Материалы чекпойнтов № 2 и № 3 для Research-трека. Автор: Максимилиан Казаков.
 
 - [EDA.ipynb](EDA.ipynb) — выполненный ноутбук: выбор датасета, проверка данных и разметки, визуализации, проверка аугментаций, простой бейзлайн и выводы.
+- [ML.ipynb](ML.ipynb) — логистическая регрессия и Tiny U-Net, сравнение с бейзлайном из EDA, три запуска сети, кривая по объёму данных, проверка аугментаций и разбор ошибок.
 - [Практическое_значение.pdf](Практическое_значение.pdf) — сценарий применения, риски и критерии оценки для складского пилота.
 
 ## Данные
@@ -36,4 +37,16 @@ jupyter notebook EDA.ipynb
 
 Для распаковки нужна версия 7-Zip с поддержкой RAR (команда `7zz`); альтернатива — `unrar x data/wisdom-real.rar data/`. После распаковки ожидается структура `data/wisdom-real/{high-res,low-res}`. Если данные находятся в другом месте, задайте переменную окружения `WISDOM_ROOT` с путём к `wisdom-real`.
 
-В Jupyter выберите **Restart Kernel and Run All Cells**. Для запуска из терминала: `jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=240 EDA.ipynb`. Архив, распакованные данные и виртуальное окружение не входят в репозиторий. При добавлении файлов в Git указывайте нужные файлы явно.
+В Jupyter выберите **Restart Kernel and Run All Cells**. Для запуска из терминала выполните `jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=240 EDA.ipynb`.
+
+Для Чекпойнта 3 используйте Python 3.12 и выполните команды в активированной среде.
+
+```bash
+python -m pip install "scikit-learn==1.7.2"
+python -m pip install "torch==2.10.0" --index-url https://download.pytorch.org/whl/cpu
+python -m ipykernel install --sys-prefix --name hse-checkpoint3 --display-name "Python (Checkpoint 3)"
+python -m jupyter nbconvert --to notebook --execute --inplace \
+  --ExecutePreprocessor.timeout=3600 --ExecutePreprocessor.kernel_name=hse-checkpoint3 ML.ipynb
+```
+
+Для запуска из интерфейса Jupyter выберите ядро **Python (Checkpoint 3)**. Эксперименты в ноутбуке выполнены с PyTorch 2.10.0 и CUDA 12.8. На NVIDIA для ускорения можно установить подходящую CUDA-сборку PyTorch. Код выбирает CUDA при её наличии. Сохранённые результаты доступны прямо в ноутбуке. [Инструкция PyTorch](https://pytorch.org/get-started/previous-versions/).

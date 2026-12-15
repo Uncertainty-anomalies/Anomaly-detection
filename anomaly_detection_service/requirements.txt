@@ -1,0 +1,13 @@
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.3.1
+fastapi
+uvicorn[standard]
+sqlalchemy
+alembic
+pyjwt
+pydantic-settings
+python-multipart
+pytest
+httpx
+ruff
+mypy

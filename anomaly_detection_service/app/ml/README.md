@@ -25,18 +25,29 @@ OMP_NUM_THREADS=2 python -m pytest -q tests/test_inference.py
 
 ## Запрос после подключения
 
-Публичный `GET /models` возвращает список в поле `items`. Для `POST /forward` нужны токен в переменной TOKEN и два PNG одной сцены из [WISDOM-Real](https://sites.google.com/view/wisdom-dataset/dataset_links). Каждый файл до 8 МиБ, до 4096 пикселей по стороне и до 8 млн пикселей. Требуются RGB и обработанная 8-битная глубина с одним каналом или тремя одинаковыми каналами. Передавайте совмещённые кадры одного размера. При необходимости добавьте поле формы `model_id` из списка моделей.
+Публичный `GET /models` возвращает список в поле `items`. Для `POST /forward` задайте JWT в переменной `TOKEN`. В [examples](../../examples) уже есть две пары PNG. Скачивать датасет не нужно. Выполните из каталога `anomaly_detection_service` при запущенном сервисе
 
 ```bash
-D=../model_3/data/wisdom-real/high-res
 curl -sS http://localhost:8000/models
-curl -sS http://localhost:8000/forward \
-  -H "Authorization: Bearer $TOKEN" \
-  -F "file=@$D/color_ims/image_000066.png" \
-  -F "depth=@$D/depth_ims/image_000066.png"
+for scene in 066 211; do
+  echo "Сцена $scene"
+  curl -sS http://localhost:8000/forward \
+    -H "Authorization: Bearer $TOKEN" \
+    -F "file=@examples/$scene/rgb.png" \
+    -F "depth=@examples/$scene/depth.png"
+  echo
+done
 ```
 
-Для сцены 66 получено 6 областей. Поле `prediction` равно длине `boxes`. Каждая рамка содержит x0, y0, x1, y1 в пикселях исходного кадра. Начало координат в левом верхнем углу. Правая и нижняя границы исключены. Ответ также включает model_version и latency_ms. Время измеряется от начала обработки байтов до получения рамок, без записи в БД.
+В Swagger UI (`/docs`) после авторизации откройте `POST /forward` и нажмите **Try it out**. В поле `file` выберите `rgb.png`, в поле `depth` — `depth.png` из той же папки. Поле `model_id` можно оставить пустым.
+
+При проверке на CPU модель выдала 6 рамок для [сцены 066](../../examples/066) и 2 для [сцены 211](../../examples/211). Это результаты модели. Фактическое число предметов может отличаться.
+
+Примеры взяты из тестовой части [WISDOM-Real](https://sites.google.com/view/wisdom-dataset/dataset_links), UC Berkeley, [Danielczuk и др.](https://arxiv.org/abs/1809.05825), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Исходные PNG из `high-res/color_ims` и `high-res/depth_ims` с номерами 000066 и 000211 переименованы без изменения содержимого.
+
+Для своих примеров используйте совмещённые RGB и обработанную 8-битную глубину с одним каналом или тремя одинаковыми каналами. Размеры кадров должны совпадать. Каждый PNG до 8 МиБ, до 4096 пикселей по стороне и до 8 млн пикселей.
+
+Поле `prediction` равно длине `boxes`. Каждая рамка содержит x0, y0, x1, y1 в пикселях исходного кадра. Начало координат в левом верхнем углу. Правая и нижняя границы исключены. Ответ также включает model_version и latency_ms. Время измеряется от начала обработки байтов до получения рамок, без записи в БД.
 
 Ошибки 400 означают неверный формат или несовпадение размеров, 401 — ошибку авторизации, 404 — неизвестный ID модели, 413 — превышение лимита размера файла, 422 — отсутствие обязательного поля или неверный тип данных.
 

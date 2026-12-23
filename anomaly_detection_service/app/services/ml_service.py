@@ -1,13 +1,13 @@
 from time import perf_counter
 
-from app.models.model_version import ModelVersion
-from app.models.prediction_history import PredictionHistory
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.ml.inference import predict
 from app.ml.loader import VERSION, WEIGHTS
+from app.models.model_version import ModelVersion
+from app.models.prediction_history import PredictionHistory
 from app.schemas.prediction import ModelInfo, PredictionResponse
 
 

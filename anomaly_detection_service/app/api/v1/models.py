@@ -1,11 +1,11 @@
 from typing import Annotated
 
-from app.api.deps import get_current_user, get_db
-from app.models.user import User
 from fastapi import APIRouter, Depends, File, Form, HTTPException, UploadFile
 from sqlalchemy.orm import Session
 
+from app.api.deps import get_current_user, get_db
 from app.ml.inference import MAX_BYTES
+from app.models.user import User
 from app.schemas.prediction import ModelListResponse, PredictionResponse
 from app.services.ml_service import list_models, run_prediction
 

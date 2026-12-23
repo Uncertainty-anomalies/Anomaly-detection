@@ -96,6 +96,11 @@ test -f .env || cp .env.example .env
 | `APP_NAME` | Название сервиса |
 | `APP_VERSION` | Версия API-сервиса |
 | `DATABASE_URL` | Строка подключения SQLAlchemy к PostgreSQL |
+| `JWT_SECRET` | Секрет для подписи JWT |
+| `JWT_ALGORITHM` | Алгоритм подписи JWT, по умолчанию `HS256` |
+| `JWT_ACCESS_TOKEN_EXPIRE_MINUTES` | Время жизни токена в минутах |
+| `POSTGRES_PASSWORD` | Пароль пользователя PostgreSQL для Docker Compose |
+
 
 Укажите в `.env` фактические параметры подключения. Пример формата:
 
@@ -125,6 +130,73 @@ uvicorn app.main:app --reload
 
 - Swagger UI: <http://127.0.0.1:8000/docs>
 - OpenAPI: <http://127.0.0.1:8000/openapi.json>
+
+## Запуск через Docker Compose
+
+Сервис и PostgreSQL можно запустить в контейнерах.
+
+1. Создайте локальный `.env`, если его ещё нет:
+
+```bash
+cp .env.example .env
+```
+
+В `.env` задайте `POSTGRES_PASSWORD` и `JWT_SECRET`. Файл `.env` не добавляется в Git.
+
+2. Соберите и запустите сервис:
+
+```bash
+docker compose up -d --build
+```
+
+При старте контейнера `app` автоматически применяются миграции Alembic (`alembic upgrade head`), после чего запускается Uvicorn.
+
+3. Проверьте статус:
+
+```bash
+docker compose ps
+```
+
+Ожидается `db` в статусе `healthy` и `app` в статусе `up`.
+
+4. Swagger UI: <http://127.0.0.1:8000/docs>
+
+5. Пример запроса:
+
+```bash
+curl -sS http://127.0.0.1:8000/info
+```
+
+6. Остановка:
+
+```bash
+docker compose down
+```
+
+## Авторизация
+
+Защищённые маршруты требуют JWT в заголовке `Authorization: Bearer <token>`.
+
+- `POST /auth/register` - регистрация пользователя (`username`, `password`), ответ `201`.
+- `POST /auth/login` - выдача JWT (`username`, `password`), ответ `200` с `access_token`.
+- `GET /stats` - статистика вызовов и квантили времени ответа.
+- `DELETE /history` - удаление истории предсказаний текущего пользователя, ответ `204`.
+
+Без токена защищённые маршруты возвращают `401`. Пароли хранятся только в виде bcrypt-хеша.
+
+Пример получения токена и защищённого запроса:
+
+```bash
+TOKEN=$(curl -sS -X POST http://127.0.0.1:8000/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"testuser","password":"secret123"}' \
+  | python -c "import sys,json; print(json.load(sys.stdin)['access_token'])")
+
+curl -sS http://127.0.0.1:8000/forward \
+  -H "Authorization: Bearer $TOKEN" \
+  -F "file=@examples/066/rgb.png" \
+  -F "depth=@examples/066/depth.png"
+```
 
 ## Системные маршруты
 
@@ -185,8 +257,6 @@ curl -i http://127.0.0.1:8000/health
 
 ## Интеграция с остальными участниками
 
-Backend Core готов к подключению ML-маршрутов. На текущем этапе в `app/main.py` подключён системный роутер. Для подключения `/models` и `/forward` необходимо завершить реализацию `app.api.deps` с `get_db` и `get_current_user` (JWT) и включить `app.api.v1.models.router` без префикса.
+ML-маршруты `/models` и `/forward` подключены в `app/main.py` и используют `get_db` и `get_current_user` из `app.api.deps`. Настройка JWT, middleware статистики и контейнеризация реализованы в рамках командного чекпойнта.
 
-Подробнее об инференсе, форматах входных данных и примерах запросов после интеграции: [документация ML-модуля](app/ml/README.md).
-
-Настройка JWT, контейнеризации и финальных API-тестов относится к другим частям командного чекпойнта и не входит в текущую реализацию Backend Core.
+Подробнее об инференсе, форматах входных данных и примерах запросов: [документация ML-модуля](app/ml/README.md).

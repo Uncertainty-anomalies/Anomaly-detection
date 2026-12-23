@@ -10,7 +10,6 @@ from app.db.session import get_db
 from app.ml.loader import VERSION, is_model_loaded
 from app.schemas.system import HealthResponse, InfoResponse
 
-
 router = APIRouter(tags=["System"])
 
 

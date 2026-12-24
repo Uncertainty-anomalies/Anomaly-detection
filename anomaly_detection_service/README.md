@@ -36,7 +36,6 @@ _Дополнительные замечания:_
 
 - В рамках QA исправлены замечания ruff и mypy в файлах alembic/env.py, alembic/versions/97c6666a48b5_create_initial_tables.py, app/core/config.py и app/middleware/stats.py. Изменения касаются только стиля, импортов и аннотаций типов, логика не менялась.
 - Маршрут GET /history в коде отсутствует, реализован только DELETE /history. В требованиях программного трека GET /history показан как пример, поэтому его не реализовывали.
-- В pyproject.toml для mypy задан параметр explicit_package_bases = true. Без него mypy падает с ошибкой Duplicate module named models из-за совпадения имён app/models и app/api/v1/models.py.
 
 ## Стек технологий
 

@@ -255,6 +255,20 @@ curl -i http://127.0.0.1:8000/health
 
 `app.db.session.get_db` предоставляет синхронную сессию SQLAlchemy через `Depends` и закрывает её по окончании запроса. ML-модуль сохраняет результат предсказания в `prediction_history`; входные данные в истории содержат размеры кадра, а не исходные файлы изображений.
 
+## Проверка качества и тесты
+
+Из каталога `anomaly_detection_service`:
+
+```bash
+source .venv/bin/activate
+ruff check .
+mypy app/
+pytest
+
+Ожидаемый результат: ruff без ошибок, mypy app/ без замечаний, pytest — 15 passed (10 API-тестов и 5 тестов инференса).
+
+- Для mypy в pyproject.toml указан explicit_package_bases = true, иначе возникает конфликт имён между app/models и app/api/v1/models.py.
+
 ## Интеграция с остальными участниками
 
 ML-маршруты `/models` и `/forward` подключены в `app/main.py` и используют `get_db` и `get_current_user` из `app.api.deps`. Настройка JWT, middleware статистики и контейнеризация реализованы в рамках командного чекпойнта.

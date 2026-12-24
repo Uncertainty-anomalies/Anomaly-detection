@@ -2,7 +2,7 @@
 
 Чекпойнт 4 годового проекта (программный трек, PRO).
 
-Сервис предоставляет HTTP API для работы с моделью Tiny U-Net (`wisdom-cp3-2026`), которая выделяет предметы на RGB-D изображениях WISDOM-Real. В рамках Backend Core реализованы каркас FastAPI, конфигурация, подключение PostgreSQL, ORM-модели, миграции и системные маршруты.
+Сервис предоставляет HTTP API для работы с моделью Tiny U-Net (wisdom-cp3-2026), которая выделяет предметы на RGB-D изображениях WISDOM-Real. Реализованы каркас FastAPI, конфигурация, PostgreSQL, ORM-модели, миграции Alembic, JWT-авторизация, статистика вызовов, история предсказаний и контейнеризация.
 
 ## Команда и вклад участников: 
 
@@ -40,34 +40,59 @@ _Дополнительные замечания:_
 
 ## Стек технологий
 
-- Python 3.12, `uv` — окружение и зависимости;
-- FastAPI и Uvicorn — HTTP API;
-- Pydantic v2 и Pydantic Settings — типизированные схемы и настройки;
-- PostgreSQL и SQLAlchemy ORM — хранение данных;
-- Psycopg — драйвер PostgreSQL;
-- Alembic — миграции базы данных.
+- Python 3.12, uv - окружение и зависимости;
+- FastAPI и Uvicorn - HTTP API;
+- Pydantic v2 и Pydantic Settings - типизированные схемы и настройки;
+- PostgreSQL и SQLAlchemy ORM - хранение данных;
+- Psycopg - драйвер PostgreSQL;
+- Alembic - миграции базы данных;
+- PyJWT и bcrypt - авторизация и хеширование паролей;
+- Docker и Docker Compose - контейнеризация;
+- pytest, httpx, ruff, mypy - тесты и инженерная гигиена.
 
-## Структура Backend Core
+## Структура 
 
 ```text
 anomaly_detection_service/
 ├── app/
 │   ├── main.py                     # точка входа FastAPI
-│   ├── api/v1/system.py            # /info, /health
-│   ├── core/config.py              # конфигурация приложения
+│   ├── api/
+│   │   ├── deps.py                 # get_db, get_current_user (JWT)
+│   │   └── v1/
+│   │       ├── system.py           # /info, /health
+│   │       ├── models.py           # /models, /forward
+│   │       ├── auth.py             # /auth/register, /auth/login
+│   │       ├── history.py          # DELETE /history
+│   │       └── stats.py            # GET /stats
+│   ├── core/
+│   │   ├── config.py               # конфигурация приложения
+│   │   └── security.py             # bcrypt, JWT
 │   ├── db/
 │   │   ├── base.py                 # базовый класс ORM
 │   │   └── session.py              # engine, SessionLocal, get_db
+│   ├── middleware/
+│   │   └── stats.py                # middleware статистики
 │   ├── models/
 │   │   ├── user.py                 # пользователи
 │   │   ├── model_version.py        # версии модели
 │   │   └── prediction_history.py   # история предсказаний
-│   └── schemas/system.py           # InfoResponse, HealthResponse
+│   └── schemas/
+│       ├── system.py               # InfoResponse, HealthResponse
+│       ├── prediction.py           # PredictionResponse, HistoryItem
+│       ├── auth.py                 # UserCredentials, TokenResponse
+│       └── stats.py                # StatsResponse, RouteStats
 ├── alembic/                        # миграции
 ├── alembic.ini
+├── tests/                          # pytest + TestClient
+├── examples/                       # примеры RGB-D для /forward
 ├── .env.example
 ├── .gitignore
-└── requirements.txt
+├── .dockerignore
+├── Dockerfile
+├── docker-compose.yml
+├── pyproject.toml
+├── requirements.txt
+└── README.md
 ```
 
 ## Локальный запуск
@@ -142,6 +167,10 @@ test -f .env || cp .env.example .env
 APP_NAME="Anomaly Detection Service"
 APP_VERSION=0.1.0
 DATABASE_URL=postgresql+psycopg://anomaly_user:change-me@localhost:5432/anomaly_db
+JWT_SECRET=change-me
+JWT_ALGORITHM=HS256
+JWT_ACCESS_TOKEN_EXPIRE_MINUTES=60
+POSTGRES_PASSWORD=change-me
 ```
 
 Замените `change-me` собственным паролем; специальные символы в пароле URI должны быть URL-кодированы. `.env` не добавляется в Git. `.env.example` — шаблон без реальных секретов.
@@ -206,6 +235,8 @@ curl -sS http://127.0.0.1:8000/info
 ```bash
 docker compose down
 ```
+
+Контейнер app запускается от непривилегированного пользователя appuser.
 
 ## Авторизация
 
@@ -276,6 +307,11 @@ curl -i http://127.0.0.1:8000/health
 ```
 
 Если база данных или модель недоступны, маршрут возвращает HTTP 503 со статусом `unavailable` и соответствующим признаком готовности.
+
+## ML-маршруты
+
+- GET /models - публичный список версий модели.
+- POST /forward - защищён JWT; принимает multipart/form-data (file, depth, опционально model_id), возвращает prediction, boxes, model_version, latency_ms.
 
 ## База данных
 

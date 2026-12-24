@@ -1,5 +1,6 @@
 import time
 from collections import defaultdict
+from collections.abc import Awaitable, Callable
 from statistics import quantiles
 from typing import Any
 
@@ -49,7 +50,11 @@ stats_store = _StatsStore()
 
 
 class StatsMiddleware(BaseHTTPMiddleware):
-    async def dispatch(self, request: Request, call_next: Any) -> Response:
+    async def dispatch(
+        self,
+        request: Request,
+        call_next: Callable[[Request], Awaitable[Response]],
+    ) -> Response:
         start = time.perf_counter()
         response = await call_next(request)
         elapsed_ms = (time.perf_counter() - start) * 1000

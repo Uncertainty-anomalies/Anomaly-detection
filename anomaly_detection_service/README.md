@@ -264,6 +264,7 @@ source .venv/bin/activate
 ruff check .
 mypy app/
 pytest
+```
 
 Ожидаемый результат: ruff без ошибок, mypy app/ без замечаний, pytest — 15 passed (10 API-тестов и 5 тестов инференса).
 

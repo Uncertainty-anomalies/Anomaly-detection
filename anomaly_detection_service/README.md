@@ -4,6 +4,36 @@
 
 Сервис предоставляет HTTP API для работы с моделью Tiny U-Net (`wisdom-cp3-2026`), которая выделяет предметы на RGB-D изображениях WISDOM-Real. В рамках Backend Core реализованы каркас FastAPI, конфигурация, подключение PostgreSQL, ORM-модели, миграции и системные маршруты.
 
+## Команда и вклад участников: 
+
+**Участник 1 - Казаков Максимиллиан Эдуардович: ML / Forward** 
+Упаковка DL-модели Tiny U-Net версии wisdom-cp3-2026 и инференс. Реализованы маршруты POST /forward и GET /models. Подготовлены примеры RGB-D в examples/ и документация ML-модуля. Дополнительно: сохранение весов и интеграция с базой через PredictionHistory. Оформление README по своей части.
+
+**Участник 2 - Абдуллаев Артур Дамирович: Архитектор БД**
+Каркас FastAPI, конфигурация через pydantic-settings, подключение PostgreSQL. ORM-модели User, ModelVersion и PredictionHistory, миграции Alembic. Маршруты GET /info и GET /health. Подготовлены .env.example, .gitignore и раздел README про локальный запуск.
+
+**Участник 3 - Хачатрян Виктория Седраковна: Security и DevOps**
+JWT-авторизация: хеширование паролей bcrypt, создание и проверка токенов в app/core/security.py, зависимость get_current_user в app/api/deps.py. Маршруты POST /auth/register, POST /auth/login, защищённый DELETE /history и GET /stats. Middleware статистики считает число вызовов и квантили времени ответа p50, p95 и p99. Docker: Dockerfile с non-root пользователем appuser и автозапуском миграций, .dockerignore, docker-compose.yml с PostgreSQL и приложением, Docker-раздел README. Дополнительно проверены ruff, mypy, все маршруты вручную и запуск Docker с нуля.
+
+**Участник 4 - Семёнова Виктория Александровна: Тестирование**
+Создан pyproject.toml с настройками ruff, mypy и pytest. Написаны тесты pytest с TestClient в tests/conftest.py и tests/test_api.py: GET /info, GET /health, POST /forward с кодами 401 и 422 и основным сценарием 200, DELETE /history с кодами 401 и 204, GET /stats, регистрация и логин. Тесты используют SQLite в памяти и подмену get_db через dependency_overrides. Проверены Swagger UI, Docker Compose, non-root пользователь в контейнере, миграции Alembic и отсутствие секретов в репозитории. Оформлен Pull Request.
+
+**Выполненные дополнительные пункты PRO для программного трека**
+
+- Слоистая архитектура и зависимости через Depends для сессии БД и JWT.
+- Миграции Alembic вместо create_all, шаблон .env.example.
+- Docker: .dockerignore и запуск от non-root пользователя.
+- GET /stats со статистикой вызовов и квантилями времени ответа, защищённый JWT маршрут DELETE /history.
+- JWT-авторизация, секреты только через переменные окружения, .env добавлен в .gitignore.
+- Чистый проход ruff и mypy, тесты pytest с TestClient.
+- Проверено: ruff check . проходит без ошибок, mypy app/ без замечаний, pytest даёт 15 passed.
+
+_Дополнительные замечания:_
+
+- В рамках QA исправлены замечания ruff и mypy в файлах alembic/env.py, alembic/versions/97c6666a48b5_create_initial_tables.py, app/core/config.py и app/middleware/stats.py. Изменения касаются только стиля, импортов и аннотаций типов, логика не менялась.
+- Маршрут GET /history в коде отсутствует, реализован только DELETE /history. В требованиях программного трека GET /history показан как пример, поэтому его не реализовывали.
+- В pyproject.toml для mypy задан параметр explicit_package_bases = true. Без него mypy падает с ошибкой Duplicate module named models из-за совпадения имён app/models и app/api/v1/models.py.
+
 ## Стек технологий
 
 - Python 3.12, `uv` — окружение и зависимости;
